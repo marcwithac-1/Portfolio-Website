@@ -1,61 +1,222 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 const ITEMS = [
-  { id: "about",           label: "ABOUT ME",        page: "about",          fontSize: 72, offsetX: -40,  y: -235,   skew: 0,  skewY: -14, },
-  { id: "resume",          label: "RESUME",            page: "resume",     fontSize: 75, offsetX: 55,   y: -120,   skew: 0,  skewY: -7   },
-  { id: "projects",        label: "PROJECTS",  page: "projects",     fontSize: 80, offsetX: -68,  y: -15,   skew: 0,  skewY: 0,   },
-  { id: "graphic-design", label: "GRAPHIC DESIGN", page: "graphic-design", fontSize: 48, offsetX: -80, y: 120,   skew: 0,  skewY: 11,   },
-  { id: "contacts",       label: "CONTACTS",          page: "contacts",   fontSize: 62, offsetX: 43, y: 235, skew: 0,  skewY: 19,   },
+  {
+    id: "about",
+    label: "ABOUT ME",
+    page: "about",
+    fontSize: 62,
+    offsetX: -70,
+    y: -185,
+    skew: 0,
+    skewY: -14,
+    highlightX: 0,
+    highlightY: 0,
+    shadowX: 0,
+    shadowY: 0,
+  },
+  {
+    id: "resume",
+    label: "RESUME",
+    page: "resume",
+    fontSize: 60,
+    offsetX: 33,
+    y: -90,
+    rotation: 15,
+    skew: 0,
+    skewY: -7,
+    highlightX: 0,
+    highlightY: 0,
+    shadowX: 0,
+    shadowY: 0,
+  },
+  {
+    id: "projects",
+    label: "PROJECTS",
+    page: "projects",
+    fontSize: 62,
+    offsetX: -55,
+    y: -8,
+    skew: 0,
+    skewY: 0,
+    highlightX: 0,
+    highlightY: 0,
+    shadowX: 0,
+    shadowY: 0,
+  },
+  {
+    id: "graphic-design",
+    label: "DESIGNS",
+    page: "graphic-design",
+    fontSize: 65,
+    offsetX: -8,
+    y: 88,
+    skew: 0,
+    skewY: 11,
+    highlightX: 0,
+    highlightY: 0,
+    shadowX: 0,
+    shadowY: 0,
+  },
+  {
+    id: "contacts",
+    label: "CONTACTS",
+    page: "contacts",
+    fontSize: 52,
+    offsetX: 10,
+    y: 185,
+    skew: 0,
+    skewY: 19,
+    highlightX: 0,
+    highlightY: 0,
+    shadowX: 0,
+    shadowY: 0,
+  },
 ];
 
 const CLIP_SHAPES = [
-  (w, h) => `polygon(0% 0%, 100% 0%, 95% 25%, 100% 50%, 94% 75%, 100% 100%, 0% 100%)`,
-  (w, h) => `polygon(0% 0%, 100% 0%, 96% 30%, 100% 55%, 95% 80%, 100% 100%, 0% 100%)`,
-  (w, h) => `polygon(0% 0%, 100% 0%, 95% 20%, 100% 45%, 96% 70%, 100% 100%, 0% 100%)`,
-  (w, h) => `polygon(0% 0%, 100% 0%, 94% 35%, 100% 60%, 95% 85%, 100% 100%, 0% 100%)`,
-  (w, h) => `polygon(0% 0%, 100% 0%, 96% 25%, 100% 50%, 94% 75%, 100% 100%, 0% 100%)`,
+  () => `polygon(0% 0%, 100% 0%, 95% 25%, 100% 50%, 94% 75%, 100% 100%, 0% 100%)`,
+  () => `polygon(0% 0%, 100% 0%, 96% 30%, 100% 55%, 95% 80%, 100% 100%, 0% 100%)`,
+  () => `polygon(0% 0%, 100% 0%, 95% 20%, 100% 45%, 96% 70%, 100% 100%, 0% 100%)`,
+  () => `polygon(0% 0%, 100% 0%, 94% 35%, 100% 60%, 95% 85%, 100% 100%, 0% 100%)`,
+  () => `polygon(0% 0%, 100% 0%, 96% 25%, 100% 50%, 94% 75%, 100% 100%, 0% 100%)`,
 ];
+
+function getHighlightMetrics(item, lines, scale) {
+  if (!item.lines) {
+    const fs = item.fontSize * scale;
+    const estW = item.label.length * fs * 0.6 + 80 * scale;
+    const estH = fs * 0.94;
+    return {
+      left: 0,
+      top: "50%",
+      width: estW,
+      height: estH,
+      baseTransformY: "-50%",
+      shadowOffsetX: -12 * scale,
+      shadowOffsetY: "-40%",
+    };
+  }
+
+  const metrics = lines.map((line, idx) => {
+    const fs = (line.fontSize ?? item.fontSize) * scale;
+    const w = line.text.length * fs * 0.62 + 36 * scale;
+    const h = fs * 0.92;
+    const lx = (line.x ?? 0) * scale;
+    const ly = ((line.y ?? 0) + idx * (line.fontSize ?? item.fontSize) * 0.85) * scale;
+    return {
+      left: lx - w,
+      right: lx,
+      top: ly,
+      bottom: ly + h,
+      h,
+    };
+  });
+
+  const minLeft = Math.min(...metrics.map((m) => m.left));
+  const maxRight = Math.max(...metrics.map((m) => m.right));
+  const minTop = Math.min(...metrics.map((m) => m.top));
+  const maxBottom = Math.max(...metrics.map((m) => m.bottom));
+
+  const padX = 28 * scale;
+  const padY = 10 * scale;
+  const width = Math.max(60, maxRight - minLeft + padX * 2);
+  const height = Math.max(32, maxBottom - minTop + padY * 2);
+  const centerY = (minTop + maxBottom) / 2;
+
+  return {
+    left: minLeft - padX,
+    top: `calc(50% + ${centerY}px)`,
+    width,
+    height,
+    baseTransformY: "-50%",
+    shadowOffsetX: -12 * scale,
+    shadowOffsetY: "-50%",
+  };
+}
+
+function useResponsiveScale() {
+  const [layout, setLayout] = useState({ scale: 1, isMobile: false });
+
+  useEffect(() => {
+    const update = () => {
+      const w = window.innerWidth;
+      const isMobile = w <= 768;
+      // Smoothly scale down below 1440px while keeping a readable floor on phones
+      const scale = Math.max(0.46, Math.min(1, w / 1440));
+      setLayout({ scale, isMobile });
+    };
+
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  return layout;
+}
 
 export default function P3Menu({ onNavigate }) {
   const [active, setActive] = useState(0);
   const [mounted, setMounted] = useState(false);
   const [animKey, setAnimKey] = useState(0);
+  const { scale, isMobile } = useResponsiveScale();
+  const menuRef = useRef(null);
 
   const activate = (idx) => {
     setActive(idx);
-    setAnimKey(k => k + 1);
+    setAnimKey((k) => k + 1);
   };
 
   useEffect(() => {
-    const t = setTimeout(() => setMounted(true), 1000);
+    const t = setTimeout(() => setMounted(true), 200);
     return () => clearTimeout(t);
   }, []);
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === "ArrowUp")   activate(Math.max(0, active - 1));
-      if (e.key === "ArrowDown") activate(Math.min(ITEMS.length - 1, active + 1));
-      if (e.key === "Enter")     onNavigate?.(ITEMS[active].page);
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActive((prev) => {
+          const next = Math.max(0, prev - 1);
+          setAnimKey((k) => k + 1);
+          return next;
+        });
+      }
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setActive((prev) => {
+          const next = Math.min(ITEMS.length - 1, prev + 1);
+          setAnimKey((k) => k + 1);
+          return next;
+        });
+      }
+      if (e.key === "Enter") {
+        onNavigate?.(ITEMS[active].page);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active]);
+  }, [active, onNavigate]);
+
+  // On mobile, reduce extreme negative offsetX so wide items stay inside the viewport
+  const offsetFactor = isMobile ? scale * 0.35 : scale;
+  const verticalFactor = isMobile ? scale * 0.72 : scale;
 
   return (
     <>
       <style>{`
-        /* --- Fully Responsive Scaling via CSS Custom Properties / Media Queries --- */
         .p3-overlay {
-          position: absolute;
+          position: fixed;
           inset: 0;
           z-index: 10;
           display: flex;
           align-items: center;
-          justify-content: center;
+          justify-content: flex-end;
           pointer-events: none;
           overflow: hidden;
+          padding: env(safe-area-inset-top, 12px) env(safe-area-inset-right, 12px) env(safe-area-inset-bottom, 12px) env(safe-area-inset-left, 12px);
         }
-        
+
         @font-face {
           font-family: 'p5hatty';
           src: url('./assets/p5hatty/p5hatty-1.ttf') format('truetype');
@@ -64,36 +225,18 @@ export default function P3Menu({ onNavigate }) {
         }
 
         .p3-menu {
-          position: absolute;
-          right: 5vw;
-          top: 50%;
-          transform: translateY(-50%) rotate(-3deg);
+          position: relative;
+          margin-right: clamp(8px, 4vw, 64px);
+          transform: rotate(-3deg);
           transform-origin: right center;
           z-index: 20;
-          padding: 20px;
+          padding: 16px;
           display: flex;
           flex-direction: column;
           align-items: flex-end;
-          pointer-events: all;
-          
-          /* Scale down smoothly for 1280x800 and smaller screens */
-          font-size: 1vw; 
-        }
-
-        @media (min-width: 1500px) {
-          .p3-menu { transform: translateY(-50%) rotate(-3deg) scale(1); }
-        }
-        @media (max-width: 1440px) {
-          .p3-menu { transform: translateY(-50%) rotate(-3deg) scale(0.85); }
-        }
-        @media (max-width: 1280px) {
-          .p3-menu { transform: translateY(-50%) rotate(-3deg) scale(0.72); right: 3vw; }
-        }
-        @media (max-width: 1024px) {
-          .p3-menu { transform: translateY(-50%) rotate(-3deg) scale(0.6); right: 2vw; }
-        }
-        @media (max-width: 640px) {
-          .p3-menu { transform: translateY(-50%) rotate(-3deg) scale(0.45); right: 1vw; }
+          pointer-events: auto;
+          max-width: 100%;
+          touch-action: manipulation;
         }
 
         .p3-row {
@@ -102,28 +245,36 @@ export default function P3Menu({ onNavigate }) {
           display: flex;
           align-items: center;
           justify-content: flex-end;
+          min-height: 44px;
           line-height: 1;
           text-decoration: none;
           opacity: 0;
-          transition: opacity 0.38s ease, transform 0.38s cubic-bezier(0.22,1,0.36,1);
+          transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+          -webkit-tap-highlight-color: transparent;
         }
+
         .p3-row.mounted {
-          opacity: 1 !important;
+          opacity: 1;
         }
 
         .p3-glow {
           position: absolute;
-          top: 50%; left: 50%;
+          top: 50%;
+          left: 50%;
           transform: translate(-50%, -50%);
-          width: 120%; height: 200%;
-          background: radial-gradient(ellipse at center, rgba(255,100,180,0.35) 0%, transparent 70%);
+          width: 120%;
+          height: 200%;
+          background: radial-gradient(ellipse at center, rgba(255, 100, 180, 0.35) 0%, transparent 70%);
           filter: blur(18px);
           z-index: 0;
           pointer-events: none;
           opacity: 0;
           transition: opacity 0.3s ease;
         }
-        .p3-row.active .p3-glow { opacity: 1; }
+
+        .p3-row.active .p3-glow {
+          opacity: 1;
+        }
 
         .p3-skew-wrap {
           position: relative;
@@ -133,39 +284,54 @@ export default function P3Menu({ onNavigate }) {
         }
 
         @keyframes p3-shadow-pop {
-          0%   { transform: translateY(-40%) translateX(-12px) scaleX(0) scaleY(1); }
-          55%  { transform: translateY(-46%) translateX(-15px) scaleX(1.22) scaleY(1.18); }
-          75%  { transform: translateY(-39%) translateX(-11px) scaleX(0.96) scaleY(0.97); }
-          100% { transform: translateY(-40%) translateX(-12px) scaleX(1.19) scaleY(1); }
+          0% {
+            transform: translateY(var(--shadow-y, -40%)) translateX(var(--shadow-x, -12px)) scaleX(0) scaleY(1);
+          }
+          55% {
+            transform: translateY(calc(var(--shadow-y, -40%) - 6%)) translateX(calc(var(--shadow-x, -12px) - 3px)) scaleX(1.22) scaleY(1.18);
+          }
+          75% {
+            transform: translateY(var(--shadow-y, -40%)) translateX(calc(var(--shadow-x, -12px) + 1px)) scaleX(0.96) scaleY(0.97);
+          }
+          100% {
+            transform: translateY(var(--shadow-y, -40%)) translateX(var(--shadow-x, -12px)) scaleX(1.19) scaleY(1);
+          }
         }
 
         .p3-shadow-tri {
           position: absolute;
-          top: 50%;
           transform-origin: left center;
           background: rgba(235, 80, 120, 0.85);
           z-index: 1;
           pointer-events: none;
-          transform: translateY(-40%) translateX(-12px) scaleX(0);
+          transform: translateY(var(--shadow-y, -40%)) translateX(var(--shadow-x, -12px)) scaleX(0);
           transition: transform 0.18s ease;
         }
+
         .p3-shadow-tri.pop {
           animation: p3-shadow-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
         }
 
         .p3-highlight {
           position: absolute;
-          top: 50%;
           transform-origin: left center;
           background: #ffffff;
           z-index: 2;
-          transition: transform 0.22s cubic-bezier(0.22,1,0.36,1);
+          transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
           pointer-events: none;
         }
 
         .p3-label-wrap {
           position: relative;
           z-index: 3;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+        }
+
+        .p3-line-item {
+          position: relative;
+          display: block;
         }
 
         .p3-label-base {
@@ -176,7 +342,6 @@ export default function P3Menu({ onNavigate }) {
           display: block;
           white-space: nowrap;
           user-select: none;
-          -webkit-text-stroke: 24px #000000;
           paint-order: stroke fill;
         }
 
@@ -184,8 +349,16 @@ export default function P3Menu({ onNavigate }) {
           color: #ffffff;
           transition: color 0.12s ease;
         }
-        .p3-row.active .p3-label-dark { color: #ff2a2a; }
-        .p3-row:hover:not(.active) .p3-label-dark { color: #00d9ff; }
+
+        .p3-row.active .p3-label-dark {
+          color: #ff2a2a;
+        }
+
+        @media (hover: hover) {
+          .p3-row:hover:not(.active) .p3-label-dark {
+            color: #00d9ff;
+          }
+        }
 
         .p3-label-bright {
           color: #ff2a2a;
@@ -195,69 +368,122 @@ export default function P3Menu({ onNavigate }) {
           opacity: 0;
           transition: opacity 0.12s ease;
         }
-        .p3-row.active .p3-label-bright { opacity: 1; }
+
+        .p3-row.active .p3-label-bright {
+          opacity: 1;
+        }
       `}</style>
 
       <div className="p3-overlay">
-        <nav className="p3-menu">
+        <nav className="p3-menu" ref={menuRef} aria-label="Main navigation">
           {ITEMS.map((item, i) => {
             const isActive = active === i;
             const dist = Math.abs(i - active);
             const opacity = isActive ? 1 : Math.max(0.95, 1 - dist * 0.2);
-            const estW = item.label.length * item.fontSize * 0.6 + 80;
-            const estH = item.fontSize * 0.94;
+
+            const lines = item.lines ?? [
+              { text: item.label, x: 0, y: 0, fontSize: item.fontSize, rotate: 0 },
+            ];
+            const box = getHighlightMetrics(item, lines, scale);
             const clipFn = CLIP_SHAPES[i] ?? CLIP_SHAPES[0];
+
+            const hlW = (item.highlightWidth ?? box.width / scale) * scale;
+            const hlH = (item.highlightHeight ?? box.height / scale) * scale;
+            const shW = (item.shadowWidth ?? box.width / scale) * scale;
+            const shH = (item.shadowHeight ?? box.height / scale) * scale;
+
+            const hlX = (item.highlightX ?? 0) * scale;
+            const hlY = (item.highlightY ?? 0) * scale;
+            const shX = (item.shadowX ?? 0) * scale;
+            const shY = (item.shadowY ?? 0) * scale;
+
+            const strokeWidth = Math.max(10, Math.round(24 * scale));
+            const scaledOffsetX = (item.offsetX ?? 0) * offsetFactor;
+            const scaledY = (item.y ?? 0) * verticalFactor;
 
             return (
               <a
                 key={item.id}
-                href="#"
+                href={`#${item.page}`}
                 className={`p3-row ${isActive ? "active" : ""} ${mounted ? "mounted" : ""}`}
                 style={{
-                  marginRight: item.offsetX,
-                  transform: `translateY(${item.y ?? 0}px)`,
-                  transitionDelay: mounted ? `${i * 80}ms` : "0ms",
+                  marginRight: `${scaledOffsetX}px`,
+                  transform: `translateY(${scaledY}px)`,
+                  transitionDelay: mounted ? `${i * 70}ms` : "0ms",
                 }}
-                onClick={(e) => { e.preventDefault(); onNavigate?.(item.page); }}
+                onClick={(e) => {
+                  e.preventDefault();
+                  activate(i);
+                  onNavigate?.(item.page);
+                }}
                 onMouseEnter={() => activate(i)}
+                onFocus={() => activate(i)}
                 aria-current={isActive ? "page" : undefined}
               >
                 <div className="p3-glow" />
                 <div
                   className="p3-skew-wrap"
-                  style={{ transform: `skewX(${item.skew}deg) skewY(${item.skewY}deg)` }}
+                  style={{
+                    transform: `skewX(${item.skew}deg) skewY(${item.skewY * (isMobile ? 0.75 : 1)}deg)`,
+                  }}
                 >
                   <div
                     key={isActive ? `pop-${i}-${animKey}` : `idle-${i}`}
-                    className={`p3-shadow-tri${isActive ? ' pop' : ''}`}
+                    className={`p3-shadow-tri${isActive ? " pop" : ""}`}
                     style={{
-                      width: estW,
-                      height: estH,
-                      clipPath: clipFn(estW, estH),
+                      left: box.left + shX,
+                      top: `calc(${box.top} + ${shY}px)`,
+                      width: shW,
+                      height: shH,
+                      "--shadow-x": `${box.shadowOffsetX}px`,
+                      "--shadow-y": box.shadowOffsetY,
+                      clipPath: clipFn(shW, shH),
                     }}
                   />
                   <div
                     className="p3-highlight"
                     style={{
-                      width: estW,
-                      height: estH,
-                      clipPath: clipFn(estW, estH),
-                      transform: `translateY(-50%) scaleX(${isActive ? 1 : 0})`,
+                      left: box.left + hlX,
+                      top: `calc(${box.top} + ${hlY}px)`,
+                      width: hlW,
+                      height: hlH,
+                      clipPath: clipFn(hlW, hlH),
+                      transform: `translateY(${box.baseTransformY}) scaleX(${isActive ? 1 : 0})`,
                     }}
                   />
                   <div className="p3-label-wrap" style={{ opacity }}>
-                    <span className="p3-label-base p3-label-dark" style={{ fontSize: item.fontSize }}>
-                      {item.label}
-                    </span>
-                    <span
-                      className="p3-label-base p3-label-bright"
-                      style={{
-                        fontSize: item.fontSize,
-                        clipPath: clipFn(estW, estH),
-                      }}
-                    >
-                      {item.label}
-                    </span>
+                    {lines.map((line, lineIdx) => {
+                      const lineFontSize = (line.fontSize ?? item.fontSize) * scale;
+                      return (
+                        <div
+                          key={lineIdx}
+                          className="p3-line-item"
+                          style={{
+                            transform: `translate(${(line.x ?? 0) * scale}px, ${(line.y ?? 0) * scale}px) rotate(${line.rotate ?? 0}deg)`,
+                          }}
+                        >
+                          <span
+                            className="p3-label-base p3-label-dark"
+                            style={{
+                              fontSize: `${lineFontSize}px`,
+                              WebkitTextStroke: `${strokeWidth}px #000000`,
+                            }}
+                          >
+                            {line.text}
+                          </span>
+                          <span
+                            className="p3-label-base p3-label-bright"
+                            style={{
+                              fontSize: `${lineFontSize}px`,
+                              WebkitTextStroke: `${strokeWidth}px #000000`,
+                              clipPath: clipFn(hlW, hlH),
+                            }}
+                          >
+                            {line.text}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </a>
