@@ -23,6 +23,7 @@ import day1hypeVid from "./assets/South Side Ballers League Day 1 Hype Video.mp4
 import day2hypeVid from "./assets/South Side Ballers League Day 2 Hype Video.mp4";
 import day1highlightsVid from "./assets/South Side Ballers League Day 1 Highlights.mp4";
 import hightideVid from "./assets/High Tide - Valorant Montage Edit.mp4";
+import renFaireVid from "./assets/ren faire mixed media.mp4";
 
 const GRAPHIC_PROJECTS = [
   {
@@ -212,6 +213,16 @@ const GRAPHIC_PROJECTS = [
     title: "HIGH TIDE - VALORANT MONTAGE EDIT",
     mediaType: "video",
     mediaSrc: hightideVid + "#t=11.7",
+    thumbnailHeight: "320px",
+    thumbnailWidth: "423px"
+  },
+
+  {
+    id: "gd-22",
+    badge: "22",
+    title: "REN FAIRE - MIXED MEDIA EDIT",
+    mediaType: "video",
+    mediaSrc: renFaireVid + "#t=11.7",
     thumbnailHeight: "320px",
     thumbnailWidth: "423px"
   },
